@@ -1,0 +1,11 @@
+[Unit]
+Description=Madame Maxine live voice prototype (loopback only)
+After=pipewire.service wireplumber.service
+
+[Service]
+WorkingDirectory=%h/madame-live-voice
+ExecStart=%h/madame-maxime/.venv/bin/python %h/madame-live-voice/server.py
+Restart=on-failure
+RestartSec=3
+UMask=0077
+TimeoutStopSec=20

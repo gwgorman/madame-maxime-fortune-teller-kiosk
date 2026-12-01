@@ -1,4 +1,4 @@
-# Madame Maxime Fortune-Teller Kiosk
+# Madame Maxine Fortune-Teller Kiosk
 
 A theatrical, touch-first fortune-telling pavilion for Greg Gorman's annual
 Halloween party. The experience combines a Raspberry Pi 5, a 1080p
@@ -7,14 +7,26 @@ controlled DMX lighting in a vintage French-circus presentation.
 
 Designed and built by Greg Gorman with Max (OpenAI Codex).
 
-## Project status
+## Current status — December 2026
 
-Hardware bring-up has begun. The production Raspberry Pi still launches the
-known-good [Raspberry Pi Transporter Console](https://github.com/gwgorman/raspberry-pi-transporter-console),
-which remains available as a legacy attraction and Office telemetry display.
-Madame Maxime will not become the boot target until its simulated-hardware path,
-explicit legacy-console access, audio routing, and watchdog recovery have all
-passed on-Pi testing.
+The working voice-and-touch experience is in [live_voice/](live_voice/README.md).
+It runs separately from the original Pygame prototype, preserves existing DMX work,
+and leaves the normal office display available behind it. The physical Pi remains
+on the office display by default; activation is explicit. The historical repository
+name and original `madame_maxime.py` filenames are preserved for compatibility.
+
+The live UI guides a short interview, accepts voice or large touch choices, shows
+a concise comic fortune, offers one spoken/tapped reaction and ends after a witty
+farewell. Green means microphone transmission is open; speaker playback plus its
+tail keeps it paused. Explicit turn-taking is the accepted interaction, not
+simultaneous interruption. The USB mic's physical direction ring is independent.
+
+The public runtime contains Madame's audience-facing stage persona only. Private
+personal profiles, credentials, raw guest recordings, transcripts and local
+engineering handoffs are not published. Camera integration, bounded PAR mood
+lighting and the future max.sys freeform mode remain planned; lasers are a
+separately programmed show. The original prototype/hardware notes below remain
+as historical bring-up evidence, not claims of current boot configuration.
 
 Verified on October 19, 2026:
 

@@ -12,3 +12,7 @@ captures/
 generated/
 secrets.env
 tmp/
+.venv/
+verification/
+HANDOFF.md
+PRIVATE-*.md

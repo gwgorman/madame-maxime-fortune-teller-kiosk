@@ -104,11 +104,11 @@ class LightElfBleTransport:
         packet = text_packet(text, color=color, size_percent=size_percent)
         self._submit("show", packet)
 
-    def show_axis_flip_text(
+    def show_rotating_text(
         self, text: str, *, color: str, size_percent: int, spin: int = 140,
         spin_field: int = 8,
     ) -> None:
-        """Operator-only slow 3-D axis flip; never used by the auto playlist."""
+        """Operator-only slow firmware spin; never used by the auto playlist."""
         packet = text_packet(
             text, color=color, size_percent=size_percent, spin=spin,
             spin_field=spin_field,

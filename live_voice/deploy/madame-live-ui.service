@@ -1,0 +1,9 @@
+[Unit]
+Description=Madame Maxine live voice prototype window
+Requires=madame-live-voice.service
+After=madame-live-voice.service
+
+[Service]
+ExecStart=/usr/bin/chromium --ozone-platform=wayland --user-data-dir=%h/.config/madame-live-chromium --app=http://127.0.0.1:8792/ --start-maximized --no-first-run --no-default-browser-check --password-store=basic --autoplay-policy=no-user-gesture-required --remote-debugging-address=127.0.0.1 --remote-debugging-port=9225
+Restart=no
+TimeoutStopSec=10
