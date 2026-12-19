@@ -52,6 +52,19 @@ class LocalHTTPTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'expired'):
             s.voice.connect('old-lease', 'v=0\r\n')
 
+    def test_snapshot_requires_active_lease_and_is_bounded(self):
+        v = s.Voice()
+        with patch.object(s.subprocess, 'run') as capture:
+            with self.assertRaisesRegex(RuntimeError, 'Start a reading'):
+                v.snapshot('invalid')
+            capture.assert_not_called()
+            v.lease, v.call = 'test', 'call'
+            capture.return_value.stdout = b'\xff\xd8sample'
+            for _ in range(3):
+                self.assertEqual(v.snapshot('test'), b'\xff\xd8sample')
+            with self.assertRaisesRegex(RuntimeError, 'limit'):
+                v.snapshot('test')
+
     def test_interruption_uses_sensitive_vad_without_stacked_noise_filter(self):
         cfg = s.session_config()['audio']['input']
         self.assertEqual(cfg['turn_detection']['type'], 'server_vad')

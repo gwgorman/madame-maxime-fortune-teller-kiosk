@@ -2,8 +2,9 @@
 const $ = id => document.getElementById(id);
 const fortuneState=new MadameFortune.FortuneState();
 let uiFollowup=null;
+let cameraBusy=false, cameraCount=0;
 const handledTools=new Set();
-function updateAnswers(){const ready=!!stream&&!speakerGuard&&!generating&&!playing&&!replyPending&&!muted&&!ending&&!stopping&&dc?.readyState==='open';for(const b of ($('answers').querySelectorAll?.('button')||[]))b.disabled=!ready;for(const b of ($('reactions').querySelectorAll?.('button')||[]))b.disabled=!ready||!fortuneState.fortune||fortuneState.phase!=='fortune';$('reactionHint').textContent=ready?'Your turn · tell Madame, or tap a reaction.':'Madame is speaking · your turn is next.';$('answerHint').textContent=ready?'Your turn · speak or tap an answer':'Wait for the green light.';}
+function updateAnswers(){const ready=!!stream&&!speakerGuard&&!generating&&!playing&&!replyPending&&!muted&&!ending&&!stopping&&dc?.readyState==='open';for(const b of ($('answers').querySelectorAll?.('button')||[]))b.disabled=!ready;for(const b of ($('reactions').querySelectorAll?.('button')||[]))b.disabled=!ready||!fortuneState.fortune||fortuneState.phase!=='fortune';$('snapshot').disabled=!ready||cameraBusy||cameraCount>=3||!!fortuneState.fortune;$('reactionHint').textContent=ready?'Your turn · tell Madame, or tap a reaction.':'Madame is speaking · your turn is next.';$('answerHint').textContent=ready?'Your turn · speak or tap an answer':'Wait for the green light.';}
 function renderFortune(){
  const f=fortuneState;for(const li of (document.querySelectorAll?.('#progress li')||[])){const phase=li.dataset.phase;const current=phase===f.phase;li.toggleAttribute('aria-current',current);if(current)li.setAttribute('aria-current','step');li.classList.toggle('done',['welcome','signs','fortune','farewell'].indexOf(phase)<['welcome','signs','fortune','farewell'].indexOf(f.phase));}
  $('welcomePanel').hidden=f.phase!=='welcome';$('questionPanel').hidden=!f.question||f.phase==='farewell';$('fortunePanel').hidden=!f.fortune;$('closingPanel').hidden=f.phase!=='farewell'||!!f.fortune;
@@ -14,6 +15,28 @@ function submitTouch(text,button){
  if(!stream||speakerGuard||muted||ending||stopping||dc?.readyState!=='open')return;
  button?.classList.add('selected');party?.heard();guardSpeaker();send({type:'input_audio_buffer.clear'});
  const id='tap-'+Date.now();caption(id,'You',text);send({type:'conversation.item.create',item:{type:'message',role:'user',content:[{type:'input_text',text}]}});if(fortuneState.fortune)party?.end('reaction');else send({type:'response.create'});
+}
+async function snapshot(){
+ if($('snapshot').disabled||cameraBusy||!lease||dc?.readyState!=='open')return;
+ const g=generation, currentLease=lease;
+ cameraBusy=true;guardSpeaker();party?.heard();$('cameraCue').textContent='Camera active · capturing one picture';
+ send({type:'input_audio_buffer.clear'});
+ try{
+  const r=await fetch('/api/snapshot',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lease:currentLease})});
+  if(!r.ok)throw Error('Camera unavailable');
+  const blob=await r.blob();
+  if(blob.type!=='image/jpeg'||blob.size>90000)throw Error('Camera image unavailable');
+  const image=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
+  if(g!==generation||lease!==currentLease||ending||stopping||dc?.readyState!=='open')return;
+  cameraCount++;$('cameraCue').textContent='Camera off · picture shared';
+  send({type:'conversation.item.create',item:{type:'message',role:'user',content:[{type:'input_text',text:'The guest chose to show you one optional camera picture. Briefly comment on a clearly visible costume, object or gesture if appropriate. If unclear, say so. This is not an answer to your interview question.'},{type:'input_image',image_url:image,detail:'low'}]}});
+  const q=MadameFortune.questions[fortuneState.question||'desire'];
+  requestPartyReply('Briefly acknowledge the newly shared picture, then ask the same current question: '+q.title+' Choices: '+q.choices.join(', ')+'. Do not advance the interview.');
+ }catch{
+  if(g===generation&&!stopping&&!ending){$('cameraCue').textContent='Camera off · picture unavailable';releaseSpeaker();}
+ }finally{
+  if(g===generation){cameraBusy=false;updateAnswers();}
+ }
 }
 function handleUITool(v){
  if(!stream||stopping||ending)return;
@@ -81,6 +104,7 @@ function receive(e){let v;try{v=JSON.parse(e.data);}catch{return;}const id=v.ite
 }
 async function stop(message='Conversation stopped'){
  if(stopping)return;stopping=true;generation++;
+ cameraBusy=false;cameraCount=0;$('cameraCue').textContent='Camera off';
  party?.close();party=null;clearTimeout(finishTimer);clearInterval(heartbeat);clearTimeout(limit);clearTimeout(listenTimer);speakerGuard=false;cancelAnimationFrame(frame);
  stream?.getTracks().forEach(t=>t.stop());stream=null;updateMic();
  if(audio)audio.pause();if(generating)send({type:'response.cancel'});if(playing||generating)send({type:'output_audio_buffer.clear'});
@@ -120,6 +144,7 @@ async function start(){generatingResponses.clear();playingResponses.clear();repl
 }
 for(const b of (document.querySelectorAll?.('[data-reaction]')||[]))b.onclick=()=>submitTouch(b.dataset.reaction,b);
 $('start').onclick=start;$('stop').onclick=()=>stop();$('mute').onclick=()=>{muted=!muted;updateMic();if(muted)party?.speaking();else if(!speakerGuard)party?.listening();status(muted?'Microphone muted':'Listening…');};$('handsFree').onchange=updateMic;
+$('snapshot').onclick=snapshot;
 $('listen').onclick=()=>{if(generating)send({type:'response.cancel'});if(playing||generating)send({type:'output_audio_buffer.clear'});muted=false;forcedListen=true;status('Stopping playback · then go ahead');releaseSpeaker();};
 $('volume').oninput=()=>{const v=Number($('volume').value);$('volumeValue').textContent=v+'%';if(audio)audio.volume=v/100;};
 $('talk').onpointerdown=e=>{e.preventDefault();pressed=true;updateMic();$('talk').setPointerCapture(e.pointerId);};

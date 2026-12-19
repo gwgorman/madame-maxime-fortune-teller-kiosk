@@ -1,4 +1,19 @@
 const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
+test('optional picture is sent once and repeats the current question',async()=>{
+ const elements=new Map(),sent=[];
+ const el=id=>{if(!elements.has(id))elements.set(id,{addEventListener(){},checked:true,value:'55',textContent:'',style:{},classList:{toggle(){},add(){},remove(){}}});return elements.get(id);};
+ const c=vm.createContext({MadameFortune:require('./static/fortune.js'),window:{addEventListener(){}},document:{getElementById:el},clearTimeout(){},setTimeout(){},sent,
+  fetch:async()=>({ok:true,blob:async()=>({type:'image/jpeg',size:900})}),
+  FileReader:class{readAsDataURL(){this.result='data:image/jpeg;base64,AA==';this.onload();}}});
+ vm.runInContext(fs.readFileSync(__dirname+'/static/app.js','utf8'),c);
+ vm.runInContext("lease='test';stream={getAudioTracks:()=>[{enabled:true}]};dc={readyState:'open',send:x=>sent.push(JSON.parse(x))};fortuneState.ask('desire');updateAnswers();",c);
+ await vm.runInContext('snapshot()',c);
+ assert.deepEqual(sent.map(e=>e.type),['input_audio_buffer.clear','conversation.item.create','response.create']);
+ assert.equal(sent[1].item.content[1].type,'input_image');
+ assert.equal(sent[2].response.tool_choice,'none');
+ assert.match(sent[2].response.instructions,/same current question/);
+ assert.equal(el('cameraCue').textContent,'Camera off · picture shared');
+});
 test('speaker guard blocks outgoing mic through playback and tail, then reopens',()=>{
  const elements=new Map(),timers=new Map();let seq=0;
  const el=id=>{if(!elements.has(id))elements.set(id,{addEventListener(){},checked:true,value:'55',textContent:'',style:{},classList:{toggle(){},add(){},remove(){}}});return elements.get(id);};

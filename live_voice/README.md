@@ -25,8 +25,13 @@ runtime, alongside the original Pygame prototype in the parent directory.
   words become fortune material, rather than forcing exact multiple-choice labels.
 - One silence reminder, three-minute wrap-up and four-minute absolute encounter
   limit. A failed farewell has a bounded fallback. Captions clear for the next guest.
-- No camera, household control tools, face identification, private Max profile or
-  live laser control. Planned PAR/camera work does not claim implemented hardware.
+- During a reading, the optional **Show Madame a picture** button captures one
+  640×360 still from the Arducam, sends it to the current Realtime session, and
+  asks Madame to acknowledge it and repeat the current question. The camera is
+  visibly indicated, limited to three attempts per encounter, and uses memory
+  only. If capture fails, the normal reading resumes. No live video stream,
+  face identification, household controls, private Max profile or live laser
+  control. Configure another compatible camera with `MADAME_CAMERA_DEVICE`.
 
 ## Install and launch
 
